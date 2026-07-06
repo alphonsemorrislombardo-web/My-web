@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dot Universe</title>
+
+<style>
+body{
+    margin:0;
+    overflow:hidden;
+    font-family:Arial;
+    user-select:none;
+    touch-action:none;
+    background:white;
+}
+
+#label{
+    position:fixed;
+    left:50%;
+    top:50%;
+    transform:translate(-50%,-50%);
+    font-size:36px;
+    font-weight:bold;
+    transition:opacity 1.5s ease;
+}
+
+#counter{
+    position:fixed;
+    top:10px;
+    right:10px;
+    font-size:20px;
+    font-weight:bold;
+}
+
+#coins{
+    position:fixed;
+    top:40px;
+    right:10px;
+    font-size:20px;
+    font-weight:bold;
+    color:gold;
+}
+
+.dot{
+    position:fixed;
+    width:30px;
+    height:30px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:14px;
+}
+
+#restart{
+    position:fixed;
+    bottom:10px;
+    right:10px;
+    padding:10px;
+    font-size:14px;
+    z-index:999;
+}
+
+#cutscene{
+    position:fixed;
+    inset:0;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index:1000;
+    overflow:hidden;
+}
+
+#zoomDot{
+    position:absolute;
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    transition:transform 2s ease, width 2s ease, height 2s ease;
+}
+
+#winScreen{
+    position:fixed;
+    inset:0;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    flex-direction:column;
+    background:black;
+    color:white;
+    font-size:50px;
+    z-index:2000;
+}
+
+#rainbowO{
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    margin-left:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="label">Click Anywhere</div>
+
+<div id="counter">Clicks: 0</div>
+<div id="coins">Coins: 0</div>
+
+<button id="restart">Restart</button>
+
+<div id="cutscene">
+    <div id="zoomDot"></div>
+</div>
+
+<div id="winScreen">
+    <div style="display:flex;align-items:center;">
+        Y
+        <div id="rainbowO"></div>
+        U WIN!
+    </div>
+</div>
+
+<script>
+
+const label=document.getElementById("label");
+const counter=document.getElementById("counter");
+const coinsDisplay=document.getElementById("coins");
+
+const cutscene=document.getElementById("cutscene");
+const zoomDot=document.getElementById("zoomDot");
+
+const winScreen=document.getElementById("winScreen");
+const rainbowO=document.getElementById("rainbowO");
+
+const restartBtn=document.getElementById("restart");
+
+let clicks=0;
+let coins=0;
+
+let firstClick=true;
+let locked=false;
+let mode="normal";
+
+function randColor(){
+    return `hsl(${Math.random()*360},100%,50%)`;
+}
+
+function updateUI(){
+    counter.textContent="Clicks: "+clicks;
+    coinsDisplay.textContent="Coins: "+coins;
+}
+
+function makeDot(x,y){
+
+    if(locked) return;
+
+    clicks++;
+    if(clicks>9999999) clicks=0;
+
+    updateUI();
+
+    if(firstClick){
+        firstClick=false;
+        label.style.opacity="0";
+        setTimeout(()=>label.remove(),1500);
+    }
+
+    const roll=Math.random();
+
+    // ⚫ BLACK (1%)
+    if(roll < 0.01){
+        startCutscene("black",x,y);
+        return;
+    }
+
+    // 🟡 GOLD (1%)
+    if(roll < 0.02){
+        startCutscene("gold",x,y);
+        return;
+    }
+
+    const dot=document.createElement("div");
+    dot.className="dot";
+
+    dot.style.left=(x-15)+"px";
+    dot.style.top=(y-15)+"px";
+    dot.style.background=randColor();
+
+    dot.innerHTML =
+        mode==="happy" ? "😊" :
+        mode==="sad" ? "😢" : "";
+
+    document.body.appendChild(dot);
+}
+
+/* ---------------- CUTSCENE ---------------- */
+function startCutscene(type,x,y){
+
+    locked=true;
+    cutscene.style.display="flex";
+
+    document.body.style.background =
+        type==="black" ? "#555" : "white";
+
+    zoomDot.style.left=x+"px";
+    zoomDot.style.top=y+"px";
+
+    zoomDot.style.transform="translate(-50%,-50%) scale(1)";
+    zoomDot.style.width="40px";
+    zoomDot.style.height="40px";
+
+    zoomDot.style.background =
+        type==="gold" ? "gold" : "black";
+
+    for(let i=0;i<25;i++){
+        const f=document.createElement("div");
+        f.style.position="absolute";
+        f.style.left=Math.random()*100+"vw";
+        f.style.top=Math.random()*100+"vh";
+        f.style.fontSize="16px";
+        f.innerHTML = type==="gold" ? "😊" : "😢";
+        cutscene.appendChild(f);
+    }
+
+    setTimeout(()=>{
+        zoomDot.style.transform="translate(-50%,-50%) scale(8)";
+    },100);
+
+    setTimeout(()=>{
+        endCutscene(type);
+    },2500);
+}
+
+/* ---------------- END CUTSCENE ---------------- */
+function endCutscene(type){
+
+    cutscene.style.display="none";
+    cutscene.innerHTML="";
+    cutscene.appendChild(zoomDot);
+
+    document.body.style.background="white";
+
+    if(type==="gold"){
+        coins++;
+        mode="happy";
+    }
+
+    if(type==="black"){
+        coins = Math.max(0, coins-1);
+        mode="sad";
+    }
+
+    updateUI();
+
+    locked=false;
+
+    checkWin();
+}
+
+/* ---------------- WIN CONDITION ---------------- */
+function checkWin(){
+
+    if(coins >= 100){
+        winScreen.style.display="flex";
+
+        rainbowO.style.background =
+            `conic-gradient(red,orange,yellow,green,blue,purple,red)`;
+
+        locked=true;
+    }
+}
+
+/* ---------------- RESET ---------------- */
+function resetAll(){
+
+    clicks=0;
+    coins=0;
+
+    mode="normal";
+    locked=false;
+    firstClick=true;
+
+    label.style.display="block";
+    label.style.opacity="1";
+    label.textContent="Click Anywhere";
+
+    document.body.style.background="white";
+
+    winScreen.style.display="none";
+
+    document.querySelectorAll(".dot").forEach(d=>d.remove());
+
+    cutscene.style.display="none";
+    cutscene.innerHTML="";
+    cutscene.appendChild(zoomDot);
+
+    updateUI();
+}
+
+/* ---------------- INPUT ---------------- */
+document.addEventListener("pointerdown",(e)=>{
+    makeDot(e.clientX,e.clientY);
+});
+
+restartBtn.onclick=resetAll;
+
+updateUI();
+
+</script>
+
+</body>
+</html>
